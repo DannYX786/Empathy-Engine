@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Empathy Engine 🎙️</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0c0e13;
+            --surface: #161921;
+            --surface-2: #1e222d;
+            --border: #2a2f3d;
+            --text: #e4e7ef;
+            --text-dim: #7a8199;
+            --accent: #6c5ce7;
+            --accent-glow: rgba(108, 92, 231, 0.3);
+            --happy: #00b894;
+            --excited: #fdcb6e;
+            --sad: #74b9ff;
+            --angry: #e17055;
+            --fearful: #a29bfe;
+            --surprised: #fd79a8;
+            --neutral: #636e72;
+            --radius: 14px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-family: 'Space Mono', monospace;
+            font-size: 2.2rem;
+            letter-spacing: -1px;
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe, #fd79a8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: var(--text-dim);
+            margin-top: 8px;
+            font-size: 0.95rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 680px;
+        }
+
+        .input-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            margin-bottom: 24px;
+        }
+
+        .input-card label {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-dim);
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            padding: 16px;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        textarea::placeholder { color: var(--text-dim); opacity: 0.6; }
+
+        .examples {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .example-chip {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 0.78rem;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .example-chip:hover {
+            border-color: var(--accent);
+            color: var(--text);
+            background: rgba(108, 92, 231, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            margin-top: 18px;
+            transition: all 0.25s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:hover { background: #5a4bd1; transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .btn .spinner {
+            display: none;
+            width: 18px; height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin-right: 10px;
+        }
+
+        .btn.loading .spinner { display: inline-block; }
+        .btn.loading .btn-text { opacity: 0.7; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Results ── */
+        .results {
+            display: none;
+            animation: fadeUp 0.5s ease;
+        }
+
+        .results.visible { display: block; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .emotion-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            border-radius: var(--radius);
+            font-family: 'Space Mono', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            border: 1px solid;
+        }
+
+        .emotion-badge .emoji { font-size: 1.6rem; }
+
+        .emotion-badge[data-emotion="happy"]    { background: rgba(0,184,148,0.12); border-color: var(--happy); color: var(--happy); }
+        .emotion-badge[data-emotion="excited"]   { background: rgba(253,203,110,0.12); border-color: var(--excited); color: var(--excited); }
+        .emotion-badge[data-emotion="sad"]       { background: rgba(116,185,255,0.12); border-color: var(--sad); color: var(--sad); }
+        .emotion-badge[data-emotion="angry"]     { background: rgba(225,112,85,0.12); border-color: var(--angry); color: var(--angry); }
+        .emotion-badge[data-emotion="fearful"]   { background: rgba(162,155,254,0.12); border-color: var(--fearful); color: var(--fearful); }
+        .emotion-badge[data-emotion="surprised"] { background: rgba(253,121,168,0.12); border-color: var(--surprised); color: var(--surprised); }
+        .emotion-badge[data-emotion="neutral"]   { background: rgba(99,110,114,0.12); border-color: var(--neutral); color: var(--neutral); }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .metric-card .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            margin-bottom: 6px;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .metric-card .value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .intensity-bar-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .intensity-bar-wrap .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .intensity-bar {
+            height: 10px;
+            background: var(--surface-2);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .intensity-fill {
+            height: 100%;
+            border-radius: 6px;
+            background: linear-gradient(90deg, var(--accent), #fd79a8);
+            transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .audio-player {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            text-align: center;
+        }
+
+        .audio-player .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            margin-bottom: 14px;
+            font-family: 'Space Mono', monospace;
+        }
+
+        audio {
+            width: 100%;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .error-msg {
+            background: rgba(225,112,85,0.12);
+            border: 1px solid var(--angry);
+            color: var(--angry);
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            margin-top: 16px;
+            display: none;
+        }
+
+        .footer {
+            margin-top: 48px;
+            color: var(--text-dim);
+            font-size: 0.78rem;
+            text-align: center;
+        }
+
+        @media (max-width: 520px) {
+            .metrics-grid { grid-template-columns: 1fr; }
+            .header h1 { font-size: 1.6rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🎙️ The Empathy Engine</h1>
+    <p>Type a sentence — hear it spoken with the right emotion.</p>
+</div>
+
+<div class="container">
+    <div class="input-card">
+        <label>Your Text</label>
+        <textarea id="inputText" placeholder="e.g. I'm so thrilled about this opportunity! This is the best news I've heard all year."></textarea>
+        <div class="examples">
+            <span class="example-chip" onclick="useExample(this)">I'm so happy for you!</span>
+            <span class="example-chip" onclick="useExample(this)">This is unacceptable. I demand a refund.</span>
+            <span class="example-chip" onclick="useExample(this)">I'm worried about the deadline.</span>
+            <span class="example-chip" onclick="useExample(this)">The meeting is at 3 PM tomorrow.</span>
+            <span class="example-chip" onclick="useExample(this)">THIS IS THE BEST NEWS EVER!!!</span>
+        </div>
+        <button class="btn" id="synthBtn" onclick="synthesize()">
+            <span class="spinner"></span>
+            <span class="btn-text">Synthesize Speech</span>
+        </button>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <div class="results" id="results">
+        <div class="emotion-badge" id="emotionBadge" data-emotion="neutral">
+            <span class="emoji" id="emotionEmoji">😐</span>
+            <span id="emotionLabel">NEUTRAL</span>
+        </div>
+
+        <div class="intensity-bar-wrap">
+            <div class="label">Emotional Intensity</div>
+            <div class="intensity-bar">
+                <div class="intensity-fill" id="intensityFill" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="label">Rate</div>
+                <div class="value" id="metricRate">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="label">Volume</div>
+                <div class="value" id="metricVol">—</div>
+            </div>
+            <div class="metric-card">
+                <div class="label">Pitch Δ</div>
+                <div class="value" id="metricPitch">—</div>
+            </div>
+        </div>
+
+        <div class="audio-player">
+            <div class="label">Generated Audio</div>
+            <audio id="audioPlayer" controls></audio>
+        </div>
+    </div>
+
+    <div class="footer">Built with Flask · VADER Sentiment · pyttsx3</div>
+</div>
+
+<script>
+    const EMOTION_META = {
+        happy:     { emoji: "😊", label: "Happy" },
+        excited:   { emoji: "🤩", label: "Excited" },
+        sad:       { emoji: "😢", label: "Sad" },
+        angry:     { emoji: "😠", label: "Angry" },
+        fearful:   { emoji: "😰", label: "Fearful" },
+        surprised: { emoji: "😲", label: "Surprised" },
+        neutral:   { emoji: "😐", label: "Neutral" },
+    };
+
+    function useExample(el) {
+        document.getElementById("inputText").value = el.textContent;
+    }
+
+    async function synthesize() {
+        const text = document.getElementById("inputText").value.trim();
+        if (!text) return;
+
+        const btn = document.getElementById("synthBtn");
+        const results = document.getElementById("results");
+        const errorMsg = document.getElementById("errorMsg");
+
+        btn.disabled = true;
+        btn.classList.add("loading");
+        errorMsg.style.display = "none";
+        results.classList.remove("visible");
+
+        try {
+            const res = await fetch("/synthesize", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ text }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.error || "Something went wrong");
+            }
+
+            // Update emotion badge
+            const meta = EMOTION_META[data.emotion] || EMOTION_META.neutral;
+            const badge = document.getElementById("emotionBadge");
+            badge.dataset.emotion = data.emotion;
+            document.getElementById("emotionEmoji").textContent = meta.emoji;
+            document.getElementById("emotionLabel").textContent = meta.label.toUpperCase();
+
+            // Intensity bar
+            document.getElementById("intensityFill").style.width = `${data.intensity * 100}%`;
+
+            // Metrics
+            document.getElementById("metricRate").textContent = data.voice_profile.rate + " wpm";
+            document.getElementById("metricVol").textContent = (data.voice_profile.volume * 100).toFixed(0) + "%";
+            document.getElementById("metricPitch").textContent = (data.voice_profile.pitch_delta >= 0 ? "+" : "") + data.voice_profile.pitch_delta + " Hz";
+
+            // Audio
+            const player = document.getElementById("audioPlayer");
+            player.src = data.audio_url;
+            player.load();
+
+            results.classList.add("visible");
+
+        } catch (err) {
+            errorMsg.textContent = "⚠ " + err.message;
+            errorMsg.style.display = "block";
+        } finally {
+            btn.disabled = false;
+            btn.classList.remove("loading");
+        }
+    }
+
+    // Allow Ctrl+Enter to submit
+    document.getElementById("inputText").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) synthesize();
+    });
+</script>
+
+</body>
+</html>
